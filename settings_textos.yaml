@@ -1,0 +1,139 @@
+### settings.yaml para o corpus de TEXTOS (graphrag 3.2.0)
+### Baseado no settings.yaml original do projeto. Mudancas em relacao ao original:
+###   [1] retry e rate_limit no modelo de completion (evita derrubar a execucao por limite de taxa)
+###   [2] chunking menor (600/100): o corpus agora e pequeno e de noticias/normas
+###   [3] entity_types do dominio de combustiveis
+###   [4] indice novo: cache/output/logs comecam vazios (os antigos foram para _legado_tabelas)
+### Valide SEMPRE com:  graphrag index --root . --dry-run
+### Se o dry-run reclamar de alguma chave, remova essa chave e me envie a mensagem.
+
+### LLM e Embedding ###
+
+completion_models:
+  default_completion_model:
+    model_provider: openai
+    model: agnes-2.5-flash
+    api_key: ${GRAPHRAG_API_KEY}
+    api_base: https://apihub.agnes-ai.com/v1
+    max_tokens: 4000
+    temperature: 0.0
+    concurrent_requests: 1
+    # [1] ajuste requests_per_period ao limite REAL do seu plano (use ~90% dele)
+    retry:
+      type: exponential_backoff
+      max_retries: 10
+      base_delay: 5.0
+    rate_limit:
+      type: sliding_window
+      period_in_seconds: 60
+      requests_per_period: 10
+
+embedding_models:
+  default_embedding_model:
+    model_provider: openai
+    model: nomic-embed-text
+    api_key: "ollama"
+    api_base: http://localhost:11434/v1
+    concurrent_requests: 4
+
+### Documentos ###
+
+input:
+  type: text
+
+# [2] ponto de partida; teste em amostra pequena antes de ajustar
+chunking:
+  type: tokens
+  size: 600
+  overlap: 100
+  encoding_model: o200k_base
+
+### Armazenamento ###
+
+input_storage:
+  type: file
+  base_dir: "input"
+
+output_storage:
+  type: file
+  base_dir: "output"
+
+reporting:
+  type: file
+  base_dir: "logs"
+
+cache:
+  type: json
+  storage:
+    type: file
+    base_dir: "cache"
+
+vector_store:
+  type: lancedb
+  db_uri: output/lancedb
+
+### Workflows ###
+
+embed_text:
+  embedding_model_id: default_embedding_model
+
+extract_graph:
+  completion_model_id: default_completion_model
+  prompt: "prompts/extract_graph.txt"
+  # [3] tipos de entidade do dominio (em ingles, como no prompt padrao)
+  entity_types: [organization, person, geo, event, tax, policy, product]
+  max_gleanings: 1
+
+summarize_descriptions:
+  completion_model_id: default_completion_model
+  prompt: "prompts/summarize_descriptions.txt"
+  max_length: 500
+
+extract_graph_nlp:
+  text_analyzer:
+    extractor_type: regex_english
+
+cluster_graph:
+  max_cluster_size: 10
+
+extract_claims:
+  enabled: false
+  completion_model_id: default_completion_model
+  prompt: "prompts/extract_claims.txt"
+  description: "Any claims or facts that could be relevant to information discovery."
+  max_gleanings: 1
+
+community_reports:
+  completion_model_id: default_completion_model
+  graph_prompt: "prompts/community_report_graph.txt"
+  text_prompt: "prompts/community_report_text.txt"
+  max_length: 2000
+  max_input_length: 8000
+
+snapshots:
+  graphml: true
+  embeddings: false
+
+### Consulta ###
+
+local_search:
+  completion_model_id: default_completion_model
+  embedding_model_id: default_embedding_model
+  prompt: "prompts/local_search_system_prompt.txt"
+
+global_search:
+  completion_model_id: default_completion_model
+  map_prompt: "prompts/global_search_map_system_prompt.txt"
+  reduce_prompt: "prompts/global_search_reduce_system_prompt.txt"
+  knowledge_prompt: "prompts/global_search_knowledge_system_prompt.txt"
+
+drift_search:
+  completion_model_id: default_completion_model
+  embedding_model_id: default_embedding_model
+  prompt: "prompts/drift_search_system_prompt.txt"
+  reduce_prompt: "prompts/drift_search_reduce_prompt.txt"
+
+basic_search:
+  completion_model_id: default_completion_model
+  embedding_model_id: default_embedding_model
+  prompt: "prompts/basic_search_system_prompt.txt"

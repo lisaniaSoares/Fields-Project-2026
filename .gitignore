@@ -17,3 +17,21 @@ __pycache__/
 GraphRAG/output/
 GraphRAG/cache/
 GraphRAG/logs
+
+# --- adicionado por reestruturar_projeto.py ---
+data/raw/
+data/processed/
+fontes/
+fontes_anp/
+GraphRAG/input/
+GraphRAG/cache/
+GraphRAG/output/
+GraphRAG/logs/
+GraphRAG/_legado_tabelas/
+GraphRAG/.env
+.env
+__pycache__/
+# GraphRAG/input/ fica fora do Git: contem noticias (direitos autorais) e o repositorio e publico.
+# Publique a lista de fontes (fontes_graphrag.csv) com os links.
+
+*.zip
