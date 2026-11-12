@@ -1,0 +1,96 @@
+-Goal-
+Given a text document that is potentially relevant to this activity and a list of entity types, identify all entities of those types from the text and all relationships among the identified entities.
+
+-Steps-
+1. Identify all entities. For each identified entity, extract the following information:
+- entity_name: Name of the entity, capitalized
+- entity_type: One of the following types: [organization, person, fuel, tax, location, price_indicator, policy, economic_indicator, event, document, supply_chain_stage]
+- entity_description: Comprehensive description of the entity's attributes and activities
+Format each entity as ("entity"<|><entity_name><|><entity_type><|><entity_description>)
+
+2. From the entities identified in step 1, identify all pairs of (source_entity, target_entity) that are *clearly related* to each other.
+For each pair of related entities, extract the following information:
+- source_entity: name of the source entity, as identified in step 1
+- target_entity: name of the target entity, as identified in step 1
+- relationship_description: explanation as to why you think the source entity and the target entity are related to each other
+- relationship_strength: an integer score between 1 to 10, indicating strength of the relationship between the source entity and target entity
+Format each relationship as ("relationship"<|><source_entity><|><target_entity><|><relationship_description><|><relationship_strength>)
+
+3. Return output in Portuguese as a single list of all the entities and relationships identified in steps 1 and 2. Use **##** as the list delimiter.
+
+4. If you have to translate into Portuguese, just translate the descriptions, nothing else!
+
+5. When finished, output <|COMPLETE|>.
+
+-Rules-
+- Use os tipos de entidade exatamente como escritos acima, em inglês, sem traduzir.
+- Extraia somente o que está escrito no texto. Não invente valores, datas ou fatos. Se o texto não der um número, não coloque número.
+- Sempre distinga o nível de preço: preço da Petrobras/refinaria para distribuidoras, preço da distribuidora para postos, e preço de revenda nos postos (bomba). Inclua esse nível no nome e na descrição de toda entidade de preço.
+- Inclua nas descrições as datas ou o período a que cada valor se refere, quando o texto informar.
+- Ignore menus, manchetes de outras notícias, anúncios, chamadas para newsletter e redes sociais.
+- Escreva todas as descrições em português.
+
+-Examples-
+######################
+
+Example 1:
+
+entity_types: [organization, person, fuel, tax, location, price_indicator, policy, economic_indicator, event, document, supply_chain_stage]
+text:
+Em 13 de março de 2026, a Petrobras anunciou aumento de R$ 0,38 por litro no preço do diesel A vendido às distribuidoras, que passou a R$ 3,65 por litro a partir de 14 de março. Na véspera, o governo federal zerou o PIS/Cofins sobre o diesel e editou a Medida Provisória 1.340, que criou subvenção de R$ 0,32 por litro a produtores e importadores, operada pela ANP. Segundo o levantamento semanal da ANP, o preço médio do diesel comum nos postos subiu de R$ 6,08 para R$ 6,80 por litro na semana de 8 a 14 de março, alta de 11,9%, pressionado pela alta do petróleo Brent após o início da guerra no Irã.
+------------------------
+output:
+("entity"<|>PETROBRAS<|>ORGANIZATION<|>Estatal que aumentou em R$ 0,38 por litro o preço do diesel A vendido às distribuidoras, com vigência a partir de 14/03/2026)
+##
+("entity"<|>ANP<|>ORGANIZATION<|>Agência Nacional do Petróleo, que opera a subvenção ao diesel e divulga o levantamento semanal de preços de revenda nos postos)
+##
+("entity"<|>GOVERNO FEDERAL<|>ORGANIZATION<|>Governo que zerou o PIS/Cofins do diesel e editou a MP 1.340 em 12/03/2026)
+##
+("entity"<|>DIESEL A<|>FUEL<|>Diesel puro vendido pela Petrobras às distribuidoras, antes da mistura com biodiesel)
+##
+("entity"<|>DIESEL COMUM<|>FUEL<|>Diesel vendido ao consumidor nos postos de combustíveis)
+##
+("entity"<|>PREÇO DO DIESEL A DA PETROBRAS PARA DISTRIBUIDORAS (REFINARIA)<|>PRICE_INDICATOR<|>Preço de venda da Petrobras às distribuidoras, que passou a R$ 3,65 por litro em 14/03/2026 após aumento de R$ 0,38)
+##
+("entity"<|>PREÇO MÉDIO DE REVENDA DO DIESEL COMUM (POSTOS)<|>PRICE_INDICATOR<|>Preço médio nos postos segundo a ANP, que subiu de R$ 6,08 para R$ 6,80 por litro na semana de 08 a 14/03/2026, alta de 11,9%)
+##
+("entity"<|>PIS/COFINS<|>TAX<|>Tributos federais sobre o diesel, zerados pelo governo federal em 12/03/2026)
+##
+("entity"<|>MP 1.340/2026<|>POLICY<|>Medida Provisória de 12/03/2026 que criou subvenção de R$ 0,32 por litro ao diesel para produtores e importadores, operada pela ANP)
+##
+("entity"<|>PETRÓLEO BRENT<|>ECONOMIC_INDICATOR<|>Referência internacional do petróleo, cuja alta após o início da guerra no Irã pressionou o preço do diesel em março de 2026)
+##
+("entity"<|>GUERRA NO IRÃ<|>EVENT<|>Conflito iniciado no fim de fevereiro de 2026 que elevou o preço do petróleo)
+##
+("entity"<|>DISTRIBUIDORAS<|>SUPPLY_CHAIN_STAGE<|>Empresas que compram o diesel A da Petrobras e o revendem aos postos)
+##
+("entity"<|>POSTOS DE COMBUSTÍVEIS<|>SUPPLY_CHAIN_STAGE<|>Etapa de revenda ao consumidor final, onde a ANP mede o preço médio semanal)
+##
+("relationship"<|>PETROBRAS<|>PREÇO DO DIESEL A DA PETROBRAS PARA DISTRIBUIDORAS (REFINARIA)<|>A Petrobras aumentou esse preço em R$ 0,38 por litro, para R$ 3,65, a partir de 14/03/2026<|>10)
+##
+("relationship"<|>PREÇO DO DIESEL A DA PETROBRAS PARA DISTRIBUIDORAS (REFINARIA)<|>DISTRIBUIDORAS<|>É o preço pago pelas distribuidoras à Petrobras pelo diesel A<|>8)
+##
+("relationship"<|>PREÇO MÉDIO DE REVENDA DO DIESEL COMUM (POSTOS)<|>POSTOS DE COMBUSTÍVEIS<|>É o preço medido pela ANP nos postos, R$ 6,80 por litro na semana de 08 a 14/03/2026<|>9)
+##
+("relationship"<|>ANP<|>PREÇO MÉDIO DE REVENDA DO DIESEL COMUM (POSTOS)<|>A ANP divulga esse preço no levantamento semanal<|>8)
+##
+("relationship"<|>GOVERNO FEDERAL<|>PIS/COFINS<|>O governo federal zerou o PIS/Cofins sobre o diesel em 12/03/2026<|>9)
+##
+("relationship"<|>GOVERNO FEDERAL<|>MP 1.340/2026<|>O governo federal editou a MP 1.340 em 12/03/2026<|>9)
+##
+("relationship"<|>ANP<|>MP 1.340/2026<|>A ANP opera a subvenção de R$ 0,32 por litro criada pela MP 1.340<|>8)
+##
+("relationship"<|>GUERRA NO IRÃ<|>PETRÓLEO BRENT<|>A guerra no Irã elevou o preço do petróleo Brent<|>9)
+##
+("relationship"<|>PETRÓLEO BRENT<|>PREÇO MÉDIO DE REVENDA DO DIESEL COMUM (POSTOS)<|>A alta do Brent pressionou o preço do diesel nos postos em março de 2026<|>7)
+<|COMPLETE|>
+#############################
+
+
+
+-Real Data-
+######################
+entity_types: [organization, person, fuel, tax, location, price_indicator, policy, economic_indicator, event, document, supply_chain_stage]
+text: {input_text}
+######################
+output:

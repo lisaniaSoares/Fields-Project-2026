@@ -51,7 +51,7 @@ PERGUNTAS = {
     4: dict(titulo="Relação entre a variação do petróleo e o preço da gasolina C",
             estado="RJ", municipio="RIO DE JANEIRO", produto="GASOLINA", tipo="fatores",
             q_graphrag="Como os documentos descrevem a formação do preço da gasolina ao consumidor (refino, "
-                       "tributos, etanol anidro, distribuição e revenda) e a influência do petróleo?", metodo="global"),
+                       "tributos, etanol anidro, distribuição e revenda) e a influência do petróleo?", metodo="local"),
 }
 
 
@@ -166,7 +166,8 @@ def analise_defasagem(serie: pd.DataFrame, feats: pd.DataFrame) -> pd.DataFrame 
 
 # ---------------------------------------------------------------- GraphRAG
 def consultar_graphrag(pergunta: str, metodo: str, raiz: str) -> str:
-    cmd = [sys.executable, "-m", "graphrag", "query", "--root", raiz, "--method", metodo, "--query", pergunta]
+    cmd = [sys.executable, "-m", "graphrag", "query", pergunta, "--root", raiz, "--method", metodo,
+        "--response-type", "Vários parágrafos, sempre em português do Brasil"]
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
     except Exception as e:                                               # noqa: BLE001

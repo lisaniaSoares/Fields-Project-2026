@@ -21,7 +21,7 @@ from pathlib import Path
 import pandas as pd
 
 LITROS_POR_BARRIL = 158.987
-TIMEOUT = 20
+TIMEOUT = 120
 
 
 # ------------------------------------------------------------------ utilitarios
@@ -97,6 +97,10 @@ def ice_mensal_csv(caminho) -> pd.DataFrame:
 
 def carregar_brent(inicio, fim, csv_mensal=None, offline=False):
     """Devolve (DataFrame, granularidade, origem). granularidade: 'diario' ou 'mensal'."""
+    local = Path("data/external/brent_api.csv")
+    if local.exists():
+        d = pd.read_csv(local, parse_dates=["data"])
+        return d[(d["data"] >= pd.Timestamp(inicio)) & (d["data"] <= pd.Timestamp(fim))], "diario", f"CSV local diario ({local})"
     if not offline:
         try:
             return brent_fred(inicio, fim), "diario", "FRED (DCOILBRENTEU)"
