@@ -11,7 +11,7 @@ Instalar uma vez (no fields_env):
     pip install pypdf python-docx beautifulsoup4
 
 Uso (na raiz do projeto):
-    python preparar_textos.py --manifesto fontes_graphrag.csv --saida GraphRAG\\input
+    python src/etl/preparar_textos.py --manifesto fontes_graphrag.csv --saida GraphRAG\\input
 
 Como nomear os arquivos baixados: pelo id da planilha (S01.pdf, N01.html, ...)
 ou pelo nome do arquivo da URL (guia-de-leitura-2026.pdf). Procura em --fontes
@@ -28,6 +28,12 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 EXTENSOES = {".pdf", ".docx", ".doc", ".html", ".htm", ".txt", ".md"}
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+def project_path(caminho: str | Path) -> Path:
+    path = Path(caminho)
+    return path if path.is_absolute() else PROJECT_ROOT / path
 
 
 # ---------------------------------------------------------------- leitores
@@ -150,10 +156,10 @@ def main():
     ap.add_argument("--chunk-tokens", type=int, default=600, help="so para a estimativa de custo")
     args = ap.parse_args()
 
-    with open(args.manifesto, encoding="utf-8-sig", newline="") as f:
+    with open(project_path(args.manifesto), encoding="utf-8-sig", newline="") as f:
         linhas = list(csv.DictReader(f, delimiter=";"))
-    arquivos = indexar(args.fontes)
-    saida = Path(args.saida)
+    arquivos = indexar([project_path(pasta) for pasta in args.fontes])
+    saida = project_path(args.saida)
     saida.mkdir(parents=True, exist_ok=True)
 
     convertidos, pulados, faltando, problemas = [], [], [], []

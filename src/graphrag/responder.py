@@ -18,10 +18,10 @@ IMPORTANTE (limites desta versao):
   * O LLM so e chamado com --llm (1 chamada por pergunta).
 
 Exemplos (na raiz do projeto):
-    python analise/responder.py --pergunta 1
-    python analise/responder.py --pergunta 4 --com-graphrag
-    python analise/responder.py --pergunta 2 --com-graphrag --llm --saida resposta2.md
-    python analise/responder.py --pergunta 4 --offline     # usa so os CSVs locais
+    python src/graphrag/responder.py --pergunta 1
+    python src/graphrag/responder.py --pergunta 4 --com-graphrag
+    python src/graphrag/responder.py --pergunta 2 --com-graphrag --llm
+    python src/graphrag/responder.py --pergunta 4 --offline     # usa so os CSVs locais
 """
 import argparse
 import os
@@ -32,8 +32,15 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(PROJECT_ROOT / "src" / "etl"))
 import conectores_apis as ca                                             # noqa: E402
+
+
+def project_path(caminho) -> Path:
+    path = Path(caminho)
+    return path if path.is_absolute() else PROJECT_ROOT / path
+
 
 PERGUNTAS = {
     1: dict(titulo="Preço médio semanal do diesel em São Paulo na próxima semana",
@@ -203,28 +210,35 @@ def redigir_com_llm(pergunta: str, evidencias: str) -> str:
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--pergunta", type=int, choices=[1, 2, 3, 4], required=True)
-    ap.add_argument("--semanal", default="data/processed/grafo/preco_municipio_semana.parquet",
+    ap.add_argument("--semanal", default=str(PROJECT_ROOT / "data" / "processed" / "grafo" / "preco_municipio_semana.parquet"),
                     help="saida do build_fuel_graph.py (.parquet ou .csv)")
     ap.add_argument("--semana-alvo", help="domingo de inicio da semana a prever (AAAA-MM-DD); padrao: as 2 semanas seguintes")
     ap.add_argument("--produto", help="substitui o produto padrao (ex.: DIESEL, DIESEL S10, GASOLINA ADITIVADA)")
-    ap.add_argument("--ptax-csv", default="data/external/cotacao_dolar_ptax_limpa.csv")
-    ap.add_argument("--brent-csv", default="data/external/ice_petroleo_limpo.csv", help="CSV mensal (alternativa)")
+    ap.add_argument("--ptax-csv", default=str(PROJECT_ROOT / "Dados_Brutos_Oil_Gas" / "Processados" / "cotacao_dolar_ptax_limpa.csv"))
+    ap.add_argument("--brent-csv", default=str(PROJECT_ROOT / "Dados_Brutos_Oil_Gas" / "Processados" / "ice_petroleo_limpo.csv"), help="CSV mensal (alternativa)")
     ap.add_argument("--inicio", default="2024-09-16")
     ap.add_argument("--fim", default="2025-12-31")
     ap.add_argument("--offline", action="store_true", help="nao tenta as APIs; usa so os CSVs")
     ap.add_argument("--com-graphrag", action="store_true")
-    ap.add_argument("--graphrag-raiz", default="GraphRAG")
+    ap.add_argument("--graphrag-raiz", default=str(PROJECT_ROOT / "GraphRAG"))
     ap.add_argument("--llm", action="store_true", help="redige a resposta com o LLM (1 chamada)")
-    ap.add_argument("--saida", help="grava o resultado neste arquivo .md")
+    ap.add_argument(
+        "--saida",
+        help="arquivo .md de saída (padrão: resultados/respostas/resposta_pergunta_N.md)",
+    )
     a = ap.parse_args()
 
     cfg = dict(PERGUNTAS[a.pergunta])
     if a.produto:
         cfg["produto"] = a.produto
-    carregar_env(Path(a.graphrag_raiz) / ".env")
+    semanal_path = project_path(a.semanal)
+    ptax_path = project_path(a.ptax_csv)
+    brent_path = project_path(a.brent_csv)
+    graphrag_root = project_path(a.graphrag_raiz)
+    carregar_env(graphrag_root / ".env")
 
     serie, avisos = carregar_semanal(
-        Path(a.semanal), cfg["estado"], cfg["municipio"], cfg["produto"], a.fim
+        semanal_path, cfg["estado"], cfg["municipio"], cfg["produto"], a.fim
     )
     partes = [f"# Pergunta {a.pergunta}: {cfg['titulo']}",
               f"\nSérie: **{cfg['produto']}** em {cfg['municipio'].title().replace(' De ', ' de ')}/{cfg['estado']} — "
@@ -246,8 +260,8 @@ def main():
             "- Limite: este baseline simples não antecipa choques; o intervalo usa os erros de toda a série "
             "e deve ser lido como mínimo de incerteza."]
     else:
-        ptax, o1 = ca.carregar_ptax(a.inicio, a.fim, a.ptax_csv, a.offline)
-        brent, gran, o2 = ca.carregar_brent(a.inicio, a.fim, a.brent_csv, a.offline)
+        ptax, o1 = ca.carregar_ptax(a.inicio, a.fim, ptax_path, a.offline)
+        brent, gran, o2 = ca.carregar_brent(a.inicio, a.fim, brent_path, a.offline)
         feats = ca.montar_features_semanais(serie["semana"], ptax, brent, gran)
         res = analise_defasagem(serie, feats)
         partes.append(f"\n## Petróleo e câmbio\n- PTAX: {o1}\n- Brent: {o2} (granularidade **{gran}**)")
@@ -264,7 +278,7 @@ def main():
                    "resultado; é associação, não prova de causa."]
 
     if a.com_graphrag:
-        texto = consultar_graphrag(cfg["q_graphrag"], cfg["metodo"], a.graphrag_raiz)
+        texto = consultar_graphrag(cfg["q_graphrag"], cfg["metodo"], str(graphrag_root))
         partes += [f"\n## GraphRAG ({cfg['metodo']})\n**Consulta:** {cfg['q_graphrag']}\n\n{texto}"]
 
     pacote = "\n".join(partes)
@@ -274,8 +288,14 @@ def main():
         except Exception as e:                                           # noqa: BLE001
             pacote += f"\n\n[LLM falhou: {type(e).__name__}: {str(e)[:200]}]"
     print(pacote)
-    if a.saida:
-        Path(a.saida).write_text(pacote, encoding="utf-8")
+    saida = (
+        project_path(a.saida)
+        if a.saida
+        else PROJECT_ROOT / "resultados" / "respostas" / f"resposta_pergunta_{a.pergunta}.md"
+    )
+    saida.parent.mkdir(parents=True, exist_ok=True)
+    saida.write_text(pacote, encoding="utf-8")
+    print(f"\nResposta salva em: {saida}")
 
 
 if __name__ == "__main__":

@@ -63,7 +63,7 @@ Após a indexação terminar sem erro e os artefatos do grafo serem gerados, exe
 
 ## 6. Blindagem contra vazamento de 2026
 
-- `responder.py` (na raiz do projeto; `analise/responder.py` não existe neste checkout): o padrão de `--fim` agora é `2025-12-31`; `carregar_semanal` recebe esse limite e descarta semanas posteriores; a Pergunta 2 consulta documentos de 2023 a 2025. Também removi menções explícitas a 2026 dos textos padrão de análise, para que o próprio fluxo não divulgue o período de teste.
+- `src/graphrag/responder.py`: o padrão de `--fim` agora é `2025-12-31`; `carregar_semanal` recebe esse limite e descarta semanas posteriores; a Pergunta 2 consulta documentos de 2023 a 2025. Também removi menções explícitas a 2026 dos textos padrão de análise, para que o próprio fluxo não divulgue o período de teste.
 - `GraphRAG/prompts/local_search_system_prompt.txt`: removida a autorização para usar conhecimento geral e acrescentada, nas duas instruções de objetivo, a regra de usar exclusivamente as tabelas fornecidas, sem fontes ou conhecimento externos.
 - `GraphRAG/prompts/extract_graph.txt`: o Example 1 já não continha datas nem referências a 2026; foi mantido sem alteração.
 - Validação: o diff e o código Python foram verificados; uma busca em `GraphRAG/prompts/` e no fluxo de `responder.py` não encontrou referências a 2026. O corte temporal também foi testado diretamente no carregamento semanal.
@@ -75,14 +75,14 @@ Após a indexação terminar sem erro e os artefatos do grafo serem gerados, exe
 
   | Saída | Última semana analisada | Tamanho |
   |---|---|---:|
-  | [`baseline_p1.md`](../baseline_p1.md) | 28/12/2025 | 913 bytes |
-  | [`baseline_p2.md`](../baseline_p2.md) | 28/12/2025 | 2.008 bytes |
-  | [`baseline_p3.md`](../baseline_p3.md) | 21/12/2025 | 1.025 bytes |
-  | [`baseline_p4.md`](../baseline_p4.md) | 21/12/2025 | 2.111 bytes |
+  | [`baseline_p1.md`](baseline_p1.md) | 28/12/2025 | 913 bytes |
+  | [`baseline_p2.md`](baseline_p2.md) | 28/12/2025 | 2.008 bytes |
+  | [`baseline_p3.md`](baseline_p3.md) | 21/12/2025 | 1.025 bytes |
+  | [`baseline_p4.md`](baseline_p4.md) | 21/12/2025 | 2.111 bytes |
 
 - Em P3/P4, a semana iniciada em 28/12/2025 foi descartada por conter apenas um dia de coleta. As tabelas mensais de P2/P4 terminam em 2025-12.
 - **Sem vazamento de observações de 2026:** a série analisada, a PTAX e as tabelas mensais do Brent foram limitadas ao período até 2025-12-31. P1/P3 mostram alvos de previsão em janeiro de 2026; são projeções calculadas com o histórico até 2025, não dados observados de 2026.
-- Corrigi [`conectores_apis.py`](../conectores_apis.py) para que o Brent mensal local também respeite `--inicio`/`--fim`. Teste offline confirmou 16 meses, de 2024-09 a 2025-12, sem os 8 meses de 2026 que existem no CSV de origem.
+- Corrigi [`conectores_apis.py`](../../src/etl/conectores_apis.py) para que o Brent mensal local também respeite `--inicio`/`--fim`. Teste offline confirmou 16 meses, de 2024-09 a 2025-12, sem os 8 meses de 2026 que existem no CSV de origem.
 - **Ollama:** `http://localhost:11434/api/tags` não respondeu; o serviço está indisponível e, por isso, não foi possível confirmar se `nomic-embed-text` está instalado. Para iniciar e verificar:
 
   ```powershell

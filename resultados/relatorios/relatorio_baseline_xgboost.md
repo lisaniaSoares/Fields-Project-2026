@@ -25,7 +25,7 @@ O arquivo tem outras colunas, como revenda, CNPJ, endereço, unidade de medida e
 
 ## 3. Preparação dos dados
 
-O preparo descrito abaixo segue o que está implementado em `baseline_xgboost.py`:
+O preparo descrito abaixo segue o que está implementado em `src/modelos/baseline_xgboost.py`:
 
 1. **Leitura do CSV:** o arquivo é lido com `;` como separador, vírgula como separador decimal, codificação `utf-8-sig` e a coluna `Data da Coleta` convertida para data. Isso corresponde ao formato observado da fonte.
 2. **Validação das colunas necessárias:** o script verifica a presença de `Produto`, `Municipio`, `Estado - Sigla`, `Data da Coleta` e `Valor de Venda`. A checagem evita continuar silenciosamente se o esquema esperado não estiver disponível.
@@ -230,7 +230,7 @@ Foi implementado um baseline XGBoost para prever a média semanal do produto `GA
 
 Arquivos do projeto utilizados para produzir este relatório:
 
-- `baseline_xgboost.py` — código de leitura, filtragem, agregação semanal, features, divisão temporal, treinamento, previsão e métricas XGBoost.
+- `src/modelos/baseline_xgboost.py` — código de leitura, filtragem, agregação semanal, features, divisão temporal, treinamento, previsão e métricas XGBoost.
 - `baseline_results/previsoes_gasolina_sao_paulo.csv` — previsões XGBoost, valores reais e erros absolutos do conjunto de teste.
 - `avaliacao_baseline.md` — registro dos resultados anteriores, incluindo as métricas do baseline ingênuo walk-forward.
 - `Dados_Brutos_Oil_Gas/Processados/etanol_gasolina_2026_teste_limpo.csv` — base original consultada para validar o esquema, a contagem e o período dos registros selecionados.

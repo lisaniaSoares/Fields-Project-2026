@@ -10,7 +10,7 @@ Este script resolve os problemas do baseline inicial:
 4. Utiliza validação cruzada temporal (TimeSeriesSplit) e Walk-Forward para comparação justa.
 
 Uso:
-    python modelo_otimizado.py
+    python src/modelos/modelo_otimizado.py
 """
 import argparse
 from pathlib import Path
@@ -22,7 +22,7 @@ from sklearn.model_selection import TimeSeriesSplit
 # -------------------------------------------------------------------
 # Configurações Iniciais
 # -------------------------------------------------------------------
-PROJECT_ROOT = Path(__file__).resolve().parent
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = PROJECT_ROOT / "data"
 PROCESSED_DIR = DATA_DIR / "processed" / "grafo"
 EXTERNAL_DIR = DATA_DIR / "external"

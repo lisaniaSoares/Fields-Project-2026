@@ -5,13 +5,18 @@ import pandas as pd
 import xgboost as xgb
 
 
-PROJECT_ROOT = Path(__file__).resolve().parent
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 PROCESSED_DIR = PROJECT_ROOT / "Dados_Brutos_Oil_Gas" / "Processados"
 TRAIN_TARGET_PATH = PROCESSED_DIR / "etanol_gasolina_2023_2025_limpo.csv"
 BACKTEST_TARGET_PATH = PROCESSED_DIR / "etanol_gasolina_2026_teste_limpo.csv"
 BRENT_PATH = PROCESSED_DIR / "ice_petroleo_limpo.csv"
 PTAX_PATH = PROCESSED_DIR / "cotacao_dolar_ptax_limpa.csv"
-OUTPUT_PATH = PROJECT_ROOT / "previsoes_xgboost_fev_ago_2026.csv"
+OUTPUT_PATH = (
+    PROJECT_ROOT
+    / "resultados"
+    / "previsoes"
+    / "previsoes_xgboost_fev_ago_2026.csv"
+)
 
 BACKTEST_START = pd.Timestamp("2026-02-02")
 BACKTEST_END = pd.Timestamp("2026-08-31")
@@ -236,6 +241,7 @@ def main() -> None:
             "intervalo_superior": predictions + margin,
         }
     )
+    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     forecast.to_csv(OUTPUT_PATH, index=False, float_format="%.6f")
 
     actual_values = actual.to_numpy()

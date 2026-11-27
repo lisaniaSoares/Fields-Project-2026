@@ -34,7 +34,7 @@ Backtest de fevereiro a agosto de 2026: em cada semana de corte, os modelos só 
 - **O swarm reduz o erro** em 9% a 51% em relação ao pacote pronto, mas custa cerca de 8 chamadas por previsão.
 - **Nas perguntas de explicação** (avaliação preliminar), os grafos aumentam a cobertura do gabarito de 4% para 33% e reduzem as afirmações incorretas de 78% para cerca de 50%.
 
-A apresentação completa está em [`Presentation/`](Presentation/).
+A apresentação completa está em [`resultados/relatorios/`](resultados/relatorios/).
 
 ---
 
@@ -42,19 +42,19 @@ A apresentação completa está em [`Presentation/`](Presentation/).
 
 ```mermaid
 flowchart LR
-    A[CSVs da ANP<br>preços por posto] --> B[source/limpeza_dados]
-    B --> C[build_fuel_graph.py<br>grafo estruturado]
-    D[PTAX · BCB<br>Brent · FRED] --> E[conectores_apis.py]
-    F[Notícias, normas e<br>relatórios oficiais] --> G[preparar_textos.py]
+    A[CSVs da ANP<br>preços por posto] --> B[src/etl/limpeza_dados]
+    B --> C[src/graphrag/build_fuel_graph.py<br>grafo estruturado]
+    D[PTAX · BCB<br>Brent · FRED] --> E[src/etl/conectores_apis.py]
+    F[Notícias, normas e<br>relatórios oficiais] --> G[src/etl/preparar_textos.py]
     G --> H[GraphRAG<br>grafo de conhecimento]
-    C --> I[responder.py<br>as 4 perguntas]
+    C --> I[src/graphrag/responder.py<br>as 4 perguntas]
     E --> I
     H --> I
-    C --> J[analise_geografica.py<br>repasse do Brent por UF]
+    C --> J[src/analises/analise_geografica.py<br>repasse do Brent por UF]
     E --> J
     C --> K[swarm/<br>experimento de acurácia]
     H --> K
-    C --> L[XGBoost<br>modelo otimizado]
+    C -->     L[src/modelos<br>XGBoost]
     E --> L
 ```
 
@@ -68,10 +68,15 @@ flowchart LR
 ## Estrutura do repositório
 
 ```
-├── source/limpeza_dados/         limpeza dos dados brutos (combustíveis, anuário, cotações)
-├── build_fuel_graph.py           monta o grafo estruturado e a série semanal por município
-├── conectores_apis.py            dólar PTAX (BCB) e Brent (FRED), com alternativa em CSV
-├── preparar_textos.py            converte PDFs/HTML/DOCX em .txt com data e fonte para o GraphRAG
+├── src/
+│   ├── etl/                      limpeza, conectores, textos e reestruturação
+│   ├── modelos/                  XGBoost e baselines
+│   ├── analises/                 análise geográfica
+│   └── graphrag/                 grafo estruturado e respostas
+├── resultados/
+│   ├── previsoes/                CSVs de previsão
+│   ├── respostas/                respostas GraphRAG
+│   └── relatorios/               relatórios e apresentação
 ├── fontes_graphrag.csv           lista das fontes de texto (links), sem o conteúdo
 ├── fontes_graphrag_extra.csv     fontes adicionais
 ├── baixar_fontes_anp.ps1         baixa documentos oficiais da ANP
@@ -79,14 +84,8 @@ flowchart LR
 ├── GraphRAG/
 │   ├── settings.yaml             configuração do índice (LLM, embeddings via Ollama)
 │   ├── prompts_tuned/            prompts ajustados ao domínio de combustíveis
-│   └── resposta_pergunta_*.md    respostas às 4 perguntas
-├── responder.py                  orquestra as 4 perguntas (série + APIs + GraphRAG + LLM)
-├── analise_geografica.py         correlação e repasse do Brent por região e UF
 ├── swarm/                        experimento de acurácia das IAs (ver swarm/LEIA-ME.md)
-├── modelo_otimizado.py           XGBoost com validação walk-forward
-├── previsoes_xgboost_fev_ago_2026.py / .csv   backtest do XGBoost e previsões
-├── baseline_xgboost.py           primeira versão do baseline com XGBoost
-└── Presentation/                 apresentação final
+└── GraphRAG/                     índice e configuração do GraphRAG
 ```
 
 ---
@@ -123,8 +122,8 @@ A chave do LLM do GraphRAG fica em `GraphRAG/.env` (`GRAPHRAG_API_KEY`).
 Os dados brutos não ficam no repositório. Baixe os CSVs da Série Histórica de Preços de Combustíveis, nos [dados abertos da ANP](https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos), para `data/raw/` e rode:
 
 ```powershell
-python build_fuel_graph.py data\raw\pt1 data\raw\pt2 --out data\processed\grafo
-python conectores_apis.py --testar
+python src\graphrag\build_fuel_graph.py data\raw\pt1 data\raw\pt2 --out data\processed\grafo
+python src\etl\conectores_apis.py --testar
 ```
 
 ### 4. GraphRAG
@@ -132,7 +131,7 @@ python conectores_apis.py --testar
 ```powershell
 .\baixar_fontes_anp.ps1
 powershell -ExecutionPolicy Bypass -File .\baixar_fontes_extra.ps1
-python preparar_textos.py --manifesto fontes_graphrag.csv --saida GraphRAG\input
+python src\etl\preparar_textos.py --manifesto fontes_graphrag.csv --saida GraphRAG\input
 graphrag index --root GraphRAG
 graphrag query "Quais fatores explicam a variação do diesel em São Paulo?" --root GraphRAG --method local
 ```
@@ -140,9 +139,9 @@ graphrag query "Quais fatores explicam a variação do diesel em São Paulo?" --
 ### 5. Respostas e análises
 
 ```powershell
-python responder.py --pergunta 1 --com-graphrag --saida resposta_p1.md
-python analise_geografica.py
-python previsoes_xgboost_fev_ago_2026.py
+python src\graphrag\responder.py --pergunta 1 --com-graphrag --saida resultados\respostas\resposta_pergunta_1.md
+python src\analises\analise_geografica.py
+python src\modelos\previsoes_xgboost_fev_ago_2026.py
 ```
 
 ### 6. Experimento de acurácia
@@ -186,3 +185,12 @@ Detalhes, limites de uso das APIs gratuitas e arquivos de saída em [`swarm/LEIA
 ## Equipe
 
 Bernardo Mauricio Mattos Martins · Lucas Gabriel de Oliveira · Lisânia Soares Miranda — FGV, 4º semestre, 2026. Projeto em parceria com a BIP.
+
+## Comandos rápidos
+
+Execute os scripts a partir da raiz do repositório. Exemplo:
+
+```powershell
+& .\.venv\Scripts\python.exe src\modelos\previsoes_xgboost_fev_ago_2026.py
+& .\.venv\Scripts\python.exe src\graphrag\responder.py --help
+```

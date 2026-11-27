@@ -5,14 +5,14 @@ import pandas as pd
 import xgboost as xgb
 
 
-PROJECT_ROOT = Path(__file__).resolve().parent
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_PATH = (
     PROJECT_ROOT
     / "Dados_Brutos_Oil_Gas"
     / "Processados"
     / "etanol_gasolina_2026_teste_limpo.csv"
 )
-RESULTS_DIR = PROJECT_ROOT / "baseline_results"
+RESULTS_DIR = PROJECT_ROOT / "resultados" / "previsoes"
 PREDICTIONS_PATH = RESULTS_DIR / "previsoes_gasolina_sao_paulo.csv"
 TRAIN_FRACTION = 0.8
 

@@ -4,7 +4,7 @@ Monta um grafo estruturado (sem LLM, sem API) a partir dos CSVs de precos de
 combustiveis da ANP (separador ';', 16 colunas, um registro por coleta).
 
 Uso (Windows, dentro do fields_env):
-    python build_fuel_graph.py "C:\\caminho\\Dados Brutos\\pt1" "C:\\caminho\\Dados Brutos\\pt2" --out saida_grafo
+    python src\\graphrag\\build_fuel_graph.py data\\raw\\pt1 data\\raw\\pt2 --out data\\processed\\grafo
 
 Aceita uma ou mais pastas (ou arquivos .csv). Saidas em --out:
     nodes.parquet                  nos: regiao, estado, municipio, revenda, bandeira, produto
@@ -25,6 +25,13 @@ import sys
 
 import networkx as nx
 import pandas as pd
+
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def project_path(caminho):
+    return caminho if os.path.isabs(caminho) else os.path.join(PROJECT_ROOT, caminho)
+
 
 COLS = {
     "Regiao - Sigla": "regiao",
@@ -96,13 +103,15 @@ def moda(s):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("entradas", nargs="+", help="pastas ou arquivos .csv")
-    ap.add_argument("--out", default="saida_grafo")
+    ap.add_argument("--out", default=os.path.join("data", "processed", "grafo"))
     args = ap.parse_args()
 
-    arquivos = listar_csvs(args.entradas)
+    entradas = [project_path(caminho) for caminho in args.entradas]
+    out = project_path(args.out)
+    arquivos = listar_csvs(entradas)
     if not arquivos:
         sys.exit("Nenhum CSV encontrado.")
-    os.makedirs(args.out, exist_ok=True)
+    os.makedirs(out, exist_ok=True)
 
     df = pd.concat([ler_csv(f) for f in arquivos], ignore_index=True)
     rel = {"arquivos": len(arquivos), "linhas_lidas": len(df)}
@@ -139,7 +148,7 @@ def main():
 
     # ---- tabela de observacoes ----
     precos = df[["cnpj", "produto", "data", "valor_venda", "unidade"]].copy()
-    salvar(precos, args.out, "precos")
+    salvar(precos, out, "precos")
 
     df["mes"] = df["data"].dt.to_period("M").astype(str)
     agg = (
@@ -148,7 +157,7 @@ def main():
         .round(3)
         .reset_index()
     )
-    salvar(agg, args.out, "preco_municipio_mes")
+    salvar(agg, out, "preco_municipio_mes")
 
     # semana ANP: domingo a sabado (rotulo = domingo de inicio)
     df["semana"] = df["data"].dt.to_period("W-SAT").dt.start_time.dt.strftime("%Y-%m-%d")
@@ -159,7 +168,7 @@ def main():
         .round(3)
         .reset_index()
     )  # 'dias' = dias distintos com coleta na semana: semanas de borda incompletas tem poucos dias
-    salvar(semanal, args.out, "preco_municipio_semana")
+    salvar(semanal, out, "preco_municipio_semana")
 
     # ---- revendas: um no por CNPJ (atributos = valor mais frequente) ----
     g = df.groupby("cnpj")
@@ -226,8 +235,8 @@ def main():
     edges = pd.DataFrame(arestas, columns=["origem", "destino", "relacao", "n_obs", "preco_medio",
                                            "primeira_coleta", "ultima_coleta", "obs"]).drop(columns="obs")
 
-    salvar(nodes, args.out, "nodes")
-    salvar(edges, args.out, "edges")
+    salvar(nodes, out, "nodes")
+    salvar(edges, out, "edges")
 
     # ---- GraphML ----
     G = nx.MultiDiGraph()
@@ -237,7 +246,7 @@ def main():
     for r in edges.itertuples(index=False):
         attrs = {k: v for k, v in r._asdict().items() if k not in ("origem", "destino") and pd.notna(v)}
         G.add_edge(r.origem, r.destino, **attrs)
-    nx.write_graphml(G, os.path.join(args.out, "grafo.graphml"))
+    nx.write_graphml(G, os.path.join(out, "grafo.graphml"))
 
     # ---- relatorio ----
     L = ["# Relatorio do grafo estruturado de combustiveis", ""]
@@ -248,7 +257,7 @@ def main():
           "", "## Observacoes de preco por produto",
           precos["produto"].value_counts().to_string(),
           "", f"Total: {G.number_of_nodes()} nos, {G.number_of_edges()} arestas."]
-    open(os.path.join(args.out, "relatorio.md"), "w", encoding="utf-8").write("\n".join(L) + "\n")
+    open(os.path.join(out, "relatorio.md"), "w", encoding="utf-8").write("\n".join(L) + "\n")
     print("\n".join(L))
 
 

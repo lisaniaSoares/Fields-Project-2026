@@ -7,11 +7,11 @@ Cada conector tem alternativa em CSV local (os arquivos que voce ja tem).
 
 ATENCAO: os enderecos abaixo seguem o padrao conhecido dessas APIs, mas NAO foram
 testados no ambiente onde este codigo foi escrito (sem acesso a esses sites).
-Teste na sua maquina:   python conectores_apis.py --testar
+Teste na sua maquina:   python src/etl/conectores_apis.py --testar
 
 Uso:
-    python conectores_apis.py --testar
-    python conectores_apis.py --baixar --inicio 2024-09-16 --fim 2026-09-15 --pasta data/external
+    python src/etl/conectores_apis.py --testar
+    python src/etl/conectores_apis.py --baixar --inicio 2024-09-16 --fim 2026-09-15 --pasta data/external
 """
 import argparse
 import io
@@ -22,6 +22,12 @@ import pandas as pd
 
 LITROS_POR_BARRIL = 158.987
 TIMEOUT = 120
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+def project_path(caminho) -> Path:
+    path = Path(caminho)
+    return path if path.is_absolute() else PROJECT_ROOT / path
 
 
 # ------------------------------------------------------------------ utilitarios
@@ -55,7 +61,7 @@ def ptax_api(inicio, fim) -> pd.DataFrame:
 
 def ptax_csv(caminho) -> pd.DataFrame:
     """CSV no formato que voce enviou (Data;...;Compra;Venda), mesmo desordenado."""
-    d = pd.read_csv(caminho, sep=";", decimal=",", parse_dates=["Data"])
+    d = pd.read_csv(project_path(caminho), sep=";", decimal=",", parse_dates=["Data"])
     d = d.sort_values("Data").groupby("Data", as_index=False)["Venda"].last()
     return d.rename(columns={"Data": "data", "Venda": "ptax_venda"})
 
@@ -67,7 +73,7 @@ def carregar_ptax(inicio, fim, csv_local=None, offline=False):
             return ptax_api(inicio, fim), "API BCB"
         except Exception as e:                                       # noqa: BLE001
             print(f"[aviso] PTAX via API falhou ({type(e).__name__}: {str(e)[:90]}).", file=sys.stderr)
-    if csv_local and Path(csv_local).exists():
+    if csv_local and project_path(csv_local).exists():
         d = ptax_csv(csv_local)
         return d[(d.data >= pd.Timestamp(inicio)) & (d.data <= pd.Timestamp(fim))], f"CSV local ({csv_local})"
     raise RuntimeError("Sem PTAX: API indisponivel e CSV local nao informado/encontrado.")
@@ -97,7 +103,7 @@ def ice_mensal_csv(caminho) -> pd.DataFrame:
 
 def carregar_brent(inicio, fim, csv_mensal=None, offline=False):
     """Devolve (DataFrame, granularidade, origem). granularidade: 'diario' ou 'mensal'."""
-    local = Path("data/external/brent_api.csv")
+    local = PROJECT_ROOT / "data" / "external" / "brent_api.csv"
     if local.exists():
         d = pd.read_csv(local, parse_dates=["data"])
         return d[(d["data"] >= pd.Timestamp(inicio)) & (d["data"] <= pd.Timestamp(fim))], "diario", f"CSV local diario ({local})"
@@ -106,7 +112,7 @@ def carregar_brent(inicio, fim, csv_mensal=None, offline=False):
             return brent_fred(inicio, fim), "diario", "FRED (DCOILBRENTEU)"
         except Exception as e:                                       # noqa: BLE001
             print(f"[aviso] Brent via FRED falhou ({type(e).__name__}: {str(e)[:90]}).", file=sys.stderr)
-    if csv_mensal and Path(csv_mensal).exists():
+    if csv_mensal and project_path(csv_mensal).exists():
         d = ice_mensal_csv(csv_mensal)
         inicio_mes = pd.Timestamp(inicio).to_period("M")
         fim_mes = pd.Timestamp(fim).to_period("M")
@@ -142,7 +148,7 @@ def main():
     ap.add_argument("--baixar", action="store_true", help="grava ptax_api.csv e brent_api.csv")
     ap.add_argument("--inicio", default="2024-09-16")
     ap.add_argument("--fim", default=str(pd.Timestamp.today().date()))
-    ap.add_argument("--pasta", default="data/external")
+    ap.add_argument("--pasta", default=str(PROJECT_ROOT / "data" / "external"))
     a = ap.parse_args()
     if not (a.testar or a.baixar):
         ap.print_help()
@@ -159,7 +165,7 @@ def main():
         except Exception as e:                                       # noqa: BLE001
             print(f"FALHOU  {nome}: {type(e).__name__}: {str(e)[:150]}")
     if a.baixar:
-        pasta = Path(a.pasta)
+        pasta = project_path(a.pasta)
         pasta.mkdir(parents=True, exist_ok=True)
         if "PTAX (BCB)" in resultados:
             resultados["PTAX (BCB)"].to_csv(pasta / "ptax_api.csv", index=False)

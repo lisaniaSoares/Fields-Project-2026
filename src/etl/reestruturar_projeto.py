@@ -8,8 +8,8 @@ Por padrao NAO altera nada: so mostra o que faria (simulacao).
 Para executar de verdade, acrescente --aplicar.  Nada e apagado: tudo e MOVIDO.
 
 Uso (na raiz do repositorio, no fields_env):
-    python reestruturar_projeto.py                 # simulacao
-    python reestruturar_projeto.py --aplicar       # executa
+    python src/etl/reestruturar_projeto.py                 # simulacao
+    python src/etl/reestruturar_projeto.py --aplicar       # executa
 
 O que faz:
  1. Cria as pastas: data/raw, data/external, data/processed, graph_estruturado,
@@ -27,6 +27,8 @@ import argparse
 import shutil
 import sys
 from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 EXT_TABELA = {".csv", ".tsv", ".xlsx", ".xls", ".parquet"}
 PASTAS_NOVAS = ["data/raw", "data/external", "data/processed", "graph_estruturado", "fontes", "analise"]
@@ -97,7 +99,7 @@ def destino_livre(destino: Path) -> Path:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--raiz", default=".", help="raiz do repositorio (padrao: pasta atual)")
+    ap.add_argument("--raiz", default=str(PROJECT_ROOT), help="raiz do repositorio")
     ap.add_argument("--aplicar", action="store_true", help="executa de verdade (sem isto, so simula)")
     ap.add_argument("--listar", type=int, default=15, help="quantos arquivos listar por grupo")
     ap.add_argument("--padrao-nome", action="append", default=[],
@@ -105,7 +107,8 @@ def main():
     args = ap.parse_args()
     PADROES_NOME.extend(args.padrao_nome)
 
-    raiz = Path(args.raiz).resolve()
+    raiz_arg = Path(args.raiz)
+    raiz = raiz_arg if raiz_arg.is_absolute() else PROJECT_ROOT / raiz_arg
     gr = raiz / "GraphRAG"
     if not gr.is_dir():
         sys.exit(f"Nao achei {gr}. Rode na raiz do repositorio ou use --raiz.")

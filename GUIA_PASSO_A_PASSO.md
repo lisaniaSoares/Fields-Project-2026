@@ -1,8 +1,8 @@
 # Guia passo a passo — Fields-Project-2026
 
-Arquitetura: **tabelas e números → grafo estruturado em Python + séries temporais**; **textos narrativos → GraphRAG**; **dólar e petróleo → APIs públicas**. Um script (`responder.py`) junta tudo e responde às 4 perguntas.
+Arquitetura: **tabelas e números → grafo estruturado em Python + séries temporais**; **textos narrativos → GraphRAG**; **dólar e petróleo → APIs públicas**. O script `src\graphrag\responder.py` junta tudo e responde às 4 perguntas.
 
-Rode tudo na raiz do repositório, com `conda activate fields_env`. Copie os arquivos do kit para a raiz (scripts em `analise\`, se preferir).
+Rode tudo na raiz do repositório, com `conda activate fields_env`. Os scripts ficam organizados em `src\etl\`, `src\modelos\`, `src\analises\` e `src\graphrag\`.
 
 ## O que NÃO foi testado na minha máquina (teste você e me mande o erro)
 - Comandos PowerShell e o `.ps1` de download (o ambiente onde escrevi não acessa gov.br).
@@ -23,7 +23,7 @@ Rode tudo na raiz do repositório, com `conda activate fields_env`. Copie os arq
 1. `pip install pypdf python-docx beautifulsoup4 requests pyarrow`
 2. Baixe as fontes de texto: `powershell -ExecutionPolicy Bypass -File .\baixar_fontes_anp.ps1` (cria `fontes_anp\`). Se algum link falhar, abra no navegador e salve.
 3. Notícias e atos oficiais: abra cada link de `fontes_graphrag.csv`, salve a página (Ctrl+S, HTML) em `fontes\` com o **id** da planilha (`N01.html`, `S01.pdf`…). Linhas com `usar_no_graphrag = nao` (tabelas) são ignoradas.
-4. Converta para texto: `python preparar_textos.py --manifesto fontes_graphrag.csv --saida GraphRAG\input`
+4. Converta para texto: `python src\etl\preparar_textos.py --manifesto fontes_graphrag.csv --saida GraphRAG\input`
    - O script informa convertidos, faltantes, PDFs escaneados e uma estimativa de chunks/chamadas ao LLM. Meta: algumas centenas de chunks, não 508 mil.
 
 ## Parte 2 — Reestruturar o projeto (GraphRAG × grafo Python)
@@ -33,7 +33,7 @@ Rode tudo na raiz do repositório, com `conda activate fields_env`. Copie os arq
 4. Repositório público: se já enviou `GraphRAG/input` ao GitHub, rode `git rm -r --cached GraphRAG/input` e faça commit (o `.gitignore` sozinho não remove).
 5. Coloque os CSVs de preço em `data\raw\pt1`, `data\raw\pt2` (e `data\raw\anuario`, `data\external`).
 6. Construa o grafo estruturado:
-   `python build_fuel_graph.py data\raw\pt1 data\raw\pt2 --out data\processed\grafo`
+   `python src\graphrag\build_fuel_graph.py data\raw\pt1 data\raw\pt2 --out data\processed\grafo`
    Gera nós (região, estado, município, revenda por CNPJ, bandeira, produto), arestas, `precos`, `preco_municipio_mes`, `preco_municipio_semana` (com `dias`), `grafo.graphml` e `relatorio.md`.
 
 ## Parte 3 — Reestruturar os arquivos do GraphRAG
@@ -45,10 +45,10 @@ Rode tudo na raiz do repositório, com `conda activate fields_env`. Copie os arq
 6. **Amostra primeiro**: deixe só 2–3 textos em `input\`, rode `graphrag index --root GraphRAG`, teste uma consulta (`graphrag query --root GraphRAG --method global --query "..."`), e só então coloque o resto.
 
 ## Parte 4 — Conectar aos dados públicos e responder
-1. Teste as APIs: `python conectores_apis.py --testar` (PTAX/BCB e Brent/FRED). Se falhar, o código usa seus CSVs locais.
-2. Baixe cópia local: `python conectores_apis.py --baixar --inicio 2026-01-01 --pasta data\external`
+1. Teste as APIs: `python src\etl\conectores_apis.py --testar` (PTAX/BCB e Brent/FRED). Se falhar, o código usa seus CSVs locais.
+2. Baixe cópia local: `python src\etl\conectores_apis.py --baixar --inicio 2026-01-01 --pasta data\external`
 3. Responda:
-   - `python responder.py --pergunta 1 --semanal data\processed\grafo\preco_municipio_semana.parquet`
+   - `python src\graphrag\responder.py --pergunta 1 --semanal data\processed\grafo\preco_municipio_semana.parquet`
    - Perguntas 2 e 4: acrescente `--ptax-csv ... --brent-csv ...` se estiver offline; `--com-graphrag` para incluir o contexto narrativo; `--llm` para o Agnes redigir a resposta.
    - Previsão: `--semana-alvo AAAA-MM-DD` (domingo de início). Sem ele, mostra as 2 semanas após a última completa.
 4. Ressalvas: o previsor é um baseline (último valor/média/deriva) com intervalo de ~80%; correlação não é causalidade; março/2026 é uma quebra estrutural (petróleo +63%, diesel Petrobras +R$ 0,38/L em 14/03, PIS/Cofins zerados com subvenção, mudanças de ICMS).

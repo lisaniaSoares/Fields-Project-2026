@@ -6,6 +6,7 @@ import pandas as pd
 
 
 LIMITE_CATEGORIAS = 20
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 def ler_csv(arquivo: Path) -> pd.DataFrame:
@@ -128,9 +129,12 @@ def main():
     parser.add_argument("--pasta", type=Path, default=Path("Dados/Treinamento"))
     args = parser.parse_args()
 
-    pastas = sorted({arquivo.parent for arquivo in args.pasta.rglob("*.csv")})
+    pasta = args.pasta
+    if not pasta.is_absolute():
+        pasta = PROJECT_ROOT / pasta
+    pastas = sorted({arquivo.parent for arquivo in pasta.rglob("*.csv")})
     if not pastas:
-        raise SystemExit(f"Nenhum CSV encontrado em {args.pasta}")
+        raise SystemExit(f"Nenhum CSV encontrado em {pasta}")
 
     print(f"Pastas com CSVs encontradas: {len(pastas)}")
     for pasta in pastas:

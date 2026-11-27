@@ -1,14 +1,15 @@
 from pathlib import Path
 import pandas as pd
 
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 # ============================================================
 # CONFIGURAÇÃO
 # ============================================================
 
-pasta = Path("Dados/Treinamento/Anuário Estatístico - 2026")
+pasta = PROJECT_ROOT / "Dados" / "Treinamento" / "Anuário Estatístico - 2026"
 
-saida = Path("Dados/Processados/Anuario")
+saida = PROJECT_ROOT / "Dados" / "Processados" / "Anuario"
 saida.mkdir(parents=True, exist_ok=True)
 
 

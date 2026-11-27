@@ -16,8 +16,8 @@ de cada municipio (ponderada pelo numero de coletas). Isso evita que a troca de
 municipios pesquisados de uma semana para outra pareca variacao de preco.
 
 So usa arquivos locais (nao acessa a internet):
-    python analise_geografica.py
-    python analise_geografica.py --produtos "DIESEL S10" GASOLINA "DIESEL" --out data\\processed\\analise_geo
+    python src/analises/analise_geografica.py
+    python src/analises/analise_geografica.py --produtos "DIESEL S10" GASOLINA "DIESEL"
 
 Entradas padrao:
     data/processed/grafo/preco_municipio_semana.parquet (ou .csv)
@@ -42,6 +42,12 @@ REGIAO = {
 }
 LAGS = range(0, 7)
 PERIODOS = {"completo": (None, None), "pre_guerra": (None, "2026-02-28")}
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+def project_path(caminho: str | Path) -> Path:
+    path = Path(caminho)
+    return path if path.is_absolute() else PROJECT_ROOT / path
 
 
 def semana_anp(datas) -> pd.Series:
@@ -164,20 +170,23 @@ def recortar(s: pd.DataFrame, ini, fim) -> pd.DataFrame:
 # -------------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--semanal", default="data/processed/grafo/preco_municipio_semana.parquet")
-    ap.add_argument("--brent-csv", default="data/external/brent_api.csv")
-    ap.add_argument("--ptax-csv", default="data/external/ptax_api.csv")
+    ap.add_argument("--semanal", default=str(PROJECT_ROOT / "data" / "processed" / "grafo" / "preco_municipio_semana.parquet"))
+    ap.add_argument("--brent-csv", default=str(PROJECT_ROOT / "data" / "external" / "brent_api.csv"))
+    ap.add_argument("--ptax-csv", default=str(PROJECT_ROOT / "data" / "external" / "ptax_api.csv"))
     ap.add_argument("--produtos", nargs="+", default=["DIESEL S10", "GASOLINA"])
     ap.add_argument("--inicio", default="2023-01-01")
-    ap.add_argument("--out", default="data/processed/analise_geo")
+    ap.add_argument("--out", default=str(PROJECT_ROOT / "resultados" / "relatorios" / "analise_geografica"))
     a = ap.parse_args()
 
-    precos = carregar_precos(Path(a.semanal), a.produtos)
+    semanal_path = project_path(a.semanal)
+    brent_path = project_path(a.brent_csv)
+    ptax_path = project_path(a.ptax_csv)
+    precos = carregar_precos(semanal_path, a.produtos)
     precos = precos[precos["semana"] >= pd.Timestamp(a.inicio)]
     sem_regiao = sorted(precos.loc[precos["regiao"].isna(), "estado"].unique())
     if sem_regiao:
         print(f"[aviso] UF sem regiao conhecida (ignorada nos agregados regionais): {sem_regiao}", file=sys.stderr)
-    brent = carregar_brent_brl(Path(a.brent_csv), Path(a.ptax_csv))
+    brent = carregar_brent_brl(brent_path, ptax_path)
 
     v = variacoes_municipais(precos)
     diagnostico(precos, v)
@@ -197,7 +206,7 @@ def main():
     corr["significativo"] = corr["r"].abs() > corr["limiar_5pct"]
     rep = pd.DataFrame(linhas_r, columns=["nivel", "local", "produto", "periodo", "repasse_6sem", "n"])
 
-    out = Path(a.out)
+    out = project_path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     corr.round(4).to_csv(out / "correlacoes.csv", index=False)
     rep.round(4).to_csv(out / "repasse.csv", index=False)
