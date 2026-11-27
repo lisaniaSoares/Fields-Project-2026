@@ -12,6 +12,7 @@ __pycache__/
 .vscode/
 # Chaves e configurações secretas
 .env
+*.env
 
 # Arquivos gerados pelo GraphRAG
 GraphRAG/output/

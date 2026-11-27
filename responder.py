@@ -42,7 +42,7 @@ PERGUNTAS = {
                        "o preço do diesel nas próximas semanas, e quais são as datas?", metodo="local"),
     2: dict(titulo="Fatores associados à variação do preço do diesel em São Paulo",
             estado="SP", municipio="SAO PAULO", produto="DIESEL S10", tipo="fatores",
-            q_graphrag="Quais decisões, normas, tributos e eventos de 2026 estão associados à variação do "
+            q_graphrag="Quais decisões, normas, tributos e eventos de 2023 a 2025 estão associados à variação do "
                        "preço do diesel no Brasil, e quais atores estiveram envolvidos em cada um?", metodo="local"),
     3: dict(titulo="Preço médio semanal da gasolina C no Rio de Janeiro na próxima semana",
             estado="RJ", municipio="RIO DE JANEIRO", produto="GASOLINA", tipo="previsao",
@@ -75,14 +75,16 @@ def carregar_env(caminho: Path):
                 os.environ.setdefault(k.strip(), v.strip().strip('"'))
 
 
-def carregar_semanal(caminho: Path, estado, municipio, produto):
+def carregar_semanal(caminho: Path, estado, municipio, produto, fim):
     """Le a serie semanal e descarta semanas de BORDA incompletas (poucos dias de coleta).
     Devolve (DataFrame, lista de avisos)."""
     d = pd.read_parquet(caminho) if caminho.suffix == ".parquet" else pd.read_csv(caminho)
     d = d[(d.estado == estado) & (d.municipio == municipio) & (d.produto == produto)].copy()
-    if d.empty:
-        sys.exit(f"Sem dados para {produto} em {municipio}/{estado} em {caminho}")
     d["semana"] = pd.to_datetime(d["semana"])
+    data_fim = pd.Timestamp(fim)
+    d = d[d["semana"] <= data_fim].copy()
+    if d.empty:
+        sys.exit(f"Sem dados para {produto} em {municipio}/{estado} até {data_fim:%d/%m/%Y} em {caminho}")
     d = d.sort_values("semana").reset_index(drop=True)
     avisos = []
     if "dias" in d.columns:
@@ -208,7 +210,7 @@ def main():
     ap.add_argument("--ptax-csv", default="data/external/cotacao_dolar_ptax_limpa.csv")
     ap.add_argument("--brent-csv", default="data/external/ice_petroleo_limpo.csv", help="CSV mensal (alternativa)")
     ap.add_argument("--inicio", default="2024-09-16")
-    ap.add_argument("--fim", default="2026-09-15")
+    ap.add_argument("--fim", default="2025-12-31")
     ap.add_argument("--offline", action="store_true", help="nao tenta as APIs; usa so os CSVs")
     ap.add_argument("--com-graphrag", action="store_true")
     ap.add_argument("--graphrag-raiz", default="GraphRAG")
@@ -221,7 +223,9 @@ def main():
         cfg["produto"] = a.produto
     carregar_env(Path(a.graphrag_raiz) / ".env")
 
-    serie, avisos = carregar_semanal(Path(a.semanal), cfg["estado"], cfg["municipio"], cfg["produto"])
+    serie, avisos = carregar_semanal(
+        Path(a.semanal), cfg["estado"], cfg["municipio"], cfg["produto"], a.fim
+    )
     partes = [f"# Pergunta {a.pergunta}: {cfg['titulo']}",
               f"\nSérie: **{cfg['produto']}** em {cfg['municipio'].title().replace(' De ', ' de ')}/{cfg['estado']} — "
               f"{len(serie)} semanas ({serie.semana.min():%d/%m/%Y} a {serie.semana.max():%d/%m/%Y}), "
@@ -239,8 +243,8 @@ def main():
             "- Erro médio absoluto de 1 passo (todas as semanas | últimas 12): " + "; ".join(
                 f"{m} = {r['mae'][m]:.3f} | {r['mae12'][m]:.3f}" for m in r["mae"]),
             "- Defina com o grupo qual semana é a \"próxima\" (use --semana-alvo AAAA-MM-DD, domingo de início).",
-            "- Limite: sem histórico de treino e com uma quebra em março de 2026, este baseline não antecipa "
-            "choques; o intervalo usa os erros de toda a série (inclui a quebra) e deve ser lido como mínimo de incerteza."]
+            "- Limite: este baseline simples não antecipa choques; o intervalo usa os erros de toda a série "
+            "e deve ser lido como mínimo de incerteza."]
     else:
         ptax, o1 = ca.carregar_ptax(a.inicio, a.fim, a.ptax_csv, a.offline)
         brent, gran, o2 = ca.carregar_brent(a.inicio, a.fim, a.brent_csv, a.offline)
@@ -256,8 +260,8 @@ def main():
         else:
             tab = res
         partes += ["\n" + md_tabela(tab),
-                   "\n- Leitura: correlação entre variações (não entre níveis). Poucos pontos e uma quebra única "
-                   "em março de 2026 dominam o resultado; é associação, não prova de causa."]
+                   "\n- Leitura: correlação entre variações (não entre níveis). Poucos pontos podem dominar o "
+                   "resultado; é associação, não prova de causa."]
 
     if a.com_graphrag:
         texto = consultar_graphrag(cfg["q_graphrag"], cfg["metodo"], a.graphrag_raiz)
