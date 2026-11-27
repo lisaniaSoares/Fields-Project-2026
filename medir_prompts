@@ -1,0 +1,41 @@
+"""Conta os tokens dos prompts do GraphRAG (slide do apêndice "Custo em tokens · GraphRAG").
+
+Uso:
+    python medir_prompts.py <pasta_com_os_prompts.txt> > resultado_prompts_tokens.csv
+
+A pasta deve ter os arquivos .txt de GraphRAG/prompts e GraphRAG/prompts_tuned do repositório.
+Mede com três tokenizadores: GPT-OSS (o200k_harmony), Qwen (dashscope) e Gemma 3 (proxy do Gemini).
+"""
+import csv
+import sys
+from pathlib import Path
+
+import sentencepiece as spm
+import tiktoken
+from dashscope import get_tokenizer
+
+GEMMA = Path(__file__).resolve().parent.parent / "1_tokenizadores" / "tokenizers" / "gemini_gemma3.spiece.model"
+
+
+def main():
+    pasta = Path(sys.argv[1])
+    harmony = tiktoken.get_encoding("o200k_harmony")
+    qwen = get_tokenizer("qwen-turbo")
+    gemma = spm.SentencePieceProcessor(model_file=str(GEMMA))
+
+    linhas = []
+    for f in sorted(pasta.glob("*.txt")):
+        t = f.read_text(encoding="utf-8")
+        # idioma do prompt pela frequência de palavras comuns
+        pt = sum(t.count(w) for w in (" de ", " que ", " para ", " os ", " não "))
+        en = sum(t.count(w) for w in (" the ", " of ", " and ", " to ", " is "))
+        linhas.append(dict(arquivo=f.name, caracteres=len(t), idioma="PT" if pt > en else "EN",
+                           gpt_oss=len(harmony.encode_ordinary(t)), qwen=len(qwen.encode(t)),
+                           gemma=len(gemma.encode(t))))
+    w = csv.DictWriter(sys.stdout, fieldnames=list(linhas[0]))
+    w.writeheader()
+    w.writerows(linhas)
+
+
+if __name__ == "__main__":
+    main()
