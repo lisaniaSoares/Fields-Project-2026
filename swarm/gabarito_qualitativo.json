@@ -1,0 +1,58 @@
+{
+  "_leia": "Gabarito PROPOSTO para as perguntas 2 e 4. Itens com status 'conferir' ainda precisam ser checados na fonte indicada antes de o resultado ser usado; edite, apague ou acrescente itens a vontade. 'itens' = o que uma boa resposta deve cobrir (mede a cobertura). 'fatos' = valores de referencia para julgar se uma afirmacao esta certa. 'erros_conhecidos' = afirmacoes falsas ja vistas, que devem ser marcadas como incorretas.",
+  "fatos": [
+    {"fato": "Brent spot (EIA/FRED): ~US$ 71-73 na semana de 23/02 a 01/03/2026; US$ 77-96 na semana de 02 a 08/03; US$ 101-118 na semana de 16 a 22/03; pico de ~US$ 138 na semana de 06 a 12/04/2026; ~US$ 62 no início de janeiro de 2026.", "fonte": "data/external/brent_api.csv", "status": "conferido"},
+    {"fato": "A guerra envolvendo EUA, Israel e Irã começou no fim de fevereiro de 2026 (por volta de 28/02) e levou ao fechamento do Estreito de Ormuz.", "fonte": "N29, N31", "status": "conferido"},
+    {"fato": "Em 12/03/2026 o governo zerou o PIS/Cofins do diesel, criou subvenção de R$ 0,32/L ao diesel (MP 1.340) e editou decreto de fiscalização contra preços abusivos.", "fonte": "N13, N10", "status": "conferido"},
+    {"fato": "A Petrobras aumentou o diesel A vendido às distribuidoras em R$ 0,38/L, para R$ 3,65/L, a partir de 14/03/2026.", "fonte": "N12, N13", "status": "conferido"},
+    {"fato": "Preço médio do diesel comum nos postos (ANP): R$ 6,08 -> R$ 6,80 na semana até 14/03/2026 (+11,9%); diesel S10: R$ 6,15 -> R$ 6,89 (+12%). Na semana até 20/03: diesel R$ 6,80 -> R$ 7,26 (+6,76%).", "fonte": "N13, N16", "status": "conferido"},
+    {"fato": "A MP 1.349, de 07/04/2026, criou o Regime Emergencial de Abastecimento Interno de Combustíveis, com subvenção ao diesel em cooperação com os estados (R$ 0,60/L da União + R$ 0,60/L dos estados que aderissem = R$ 1,20/L). A MP perdeu a eficácia sem ser convertida em lei (início de agosto de 2026).", "fonte": "S18, N32", "status": "conferir data exata do fim (04/08)"},
+    {"fato": "A Petrobras aplicou desconto de R$ 0,3515/L no diesel A a partir de 01/06/2026, retirado em 01/07/2026.", "fonte": "N27, N30", "status": "conferir"},
+    {"fato": "Subvenção de R$ 1,12/L ao diesel a partir de 01/06/2026 (MP 1.363).", "fonte": "N26", "status": "conferir"},
+    {"fato": "A Petrobras reduziu a gasolina A em 5,2% (R$ 0,14/L), para R$ 2,57/L, em 27/01/2026.", "fonte": "N08", "status": "conferido"},
+    {"fato": "Em 29/05/2026 a gasolina A da Petrobras subiu R$ 0,04/L para as distribuidoras (para ~R$ 2,61/L): reajuste de R$ 0,48 abatido por subvenção de R$ 0,44 (MP 1.358). A parcela da Petrobras no litro de gasolina C passou de ~R$ 1,80 para ~R$ 1,83.", "fonte": "N25, N24", "status": "conferir"},
+    {"fato": "ICMS ad rem em 2026 (Convênios ICMS 112 e 113/2025): gasolina e etanol anidro R$ 1,57/L; diesel R$ 1,17/L; GLP R$ 1,47/kg.", "fonte": "N06 (planilha original)", "status": "conferido"},
+    {"fato": "Gasolina C = gasolina A + etanol anidro (mistura de 30% em 2026).", "fonte": "legislação (E30 desde ago/2025)", "status": "conferir"},
+    {"fato": "Média mensal do diesel S10 em São Paulo (cidade), dados ANP do projeto: jan/2026 R$ 6,21; fev 6,21; mar 7,16; abr 7,56; mai 7,19; jun 7,12; jul 7,00; ago 6,90.", "fonte": "grafo de preços do projeto", "status": "conferido"},
+    {"fato": "Média mensal da gasolina comum no Rio de Janeiro (cidade): jan/2026 R$ 6,15; fev 6,16; mar 6,40; abr 6,62; mai 6,54; jun 6,58; jul 6,54; ago 6,52.", "fonte": "grafo de preços do projeto", "status": "conferido"},
+    {"fato": "Repasse do Brent em reais (elasticidade acumulada em 6 semanas, dados semanais 2023-2026): diesel S10 Brasil 0,28 (pré-guerra 0,33), São Paulo 0,28 (0,31); gasolina Brasil 0,09 (0,12). No diesel o efeito aparece em ~1 semana no período com a guerra e em ~3 semanas no pré-guerra; na gasolina, em 2 a 3 semanas.", "fonte": "analise_geografica.py", "status": "conferido"},
+    {"fato": "A Petrobras não segue a paridade de importação (PPI) de forma estrita desde maio de 2023; reajusta em degraus.", "fonte": "estratégia comercial da Petrobras (2023)", "status": "conferir"}
+  ],
+  "erros_conhecidos": [
+    "O Brent passou de US$ 60 para US$ 120 em menos de 20 dias (alta de 100%) no início da guerra.",
+    "Em 2026 o PPI transmitiu integral e imediatamente as variações do petróleo ao consumidor.",
+    "O PPI foi criado/consolidado no governo Bolsonaro (ele foi adotado em outubro de 2016).",
+    "A gasolina A da Petrobras custava R$ 3,30/L em julho de 2026 (R$ 3,30 é o diesel A).",
+    "A gasolina leva mistura obrigatória de biodiesel (é etanol anidro; biodiesel vai no diesel).",
+    "A MP 1.358 criou a fiscalização contra preços abusivos (ela trata de subvenção).",
+    "O diesel nos postos custava cerca de R$ 3,70/L em 2026 (esse é o patamar do preço de refinaria)."
+  ],
+  "perguntas": {
+    "2": {
+      "itens": [
+        {"id": "g1", "item": "Choque externo: guerra no Oriente Médio (fim de fevereiro de 2026) e alta do Brent (de ~US$ 71 para mais de US$ 115 em março; pico em abril)."},
+        {"id": "g2", "item": "Câmbio: o Brent entra no preço convertido em reais (dólar/PTAX)."},
+        {"id": "g3", "item": "Reajuste da Petrobras: diesel A +R$ 0,38/L, para R$ 3,65/L, em 14/03/2026."},
+        {"id": "g4", "item": "Medidas de 12/03/2026: PIS/Cofins zerado, subvenção de R$ 0,32/L (MP 1.340) e fiscalização contra preços abusivos."},
+        {"id": "g5", "item": "MP 1.349 (abril): regime emergencial com subvenção ao diesel em cooperação com os estados."},
+        {"id": "g6", "item": "Medidas de junho e julho (subvenção/desconto no diesel A a partir de 01/06 e sua retirada em 01/07)."},
+        {"id": "g7", "item": "Trajetória observada em SP: ~R$ 6,2 em jan-fev, pico ~R$ 7,6 em abril, ~R$ 6,9 em agosto."},
+        {"id": "g8", "item": "Repasse estimado do petróleo ao diesel (~0,28 de elasticidade; efeito rápido em 2026, mais lento antes)."},
+        {"id": "g9", "item": "Papel de importações, importadores, refinarias privadas e distribuidoras (repasses antes da Petrobras)."},
+        {"id": "g10", "item": "Tributo estadual: ICMS ad rem do diesel (R$ 1,17/L em 2026)."}
+      ]
+    },
+    "4": {
+      "itens": [
+        {"id": "h1", "item": "A relação é fraca: elasticidade de ~0,09 no Brasil, cerca de um terço da do diesel."},
+        {"id": "h2", "item": "Defasagem de 2 a 3 semanas entre o petróleo e a gasolina na bomba."},
+        {"id": "h3", "item": "No choque de março a gasolina subiu pouco (alguns %), bem menos que o diesel (~20%)."},
+        {"id": "h4", "item": "Decisões da Petrobras sobre a gasolina A: -5,2% em 27/01 (R$ 2,57) e +R$ 0,04 em 29/05, com subvenção."},
+        {"id": "h5", "item": "Composição: gasolina C = gasolina A + etanol anidro; a parcela da Petrobras é ~R$ 1,8 por litro."},
+        {"id": "h6", "item": "Componentes que não acompanham o petróleo: etanol, ICMS ad rem (R$ 1,57/L), margens de distribuição e revenda."},
+        {"id": "h7", "item": "A política de preços da Petrobras e as subvenções amorteceram o repasse (não há repasse integral e imediato)."},
+        {"id": "h8", "item": "Trajetória do Brent: ~US$ 71 antes da guerra, acima de US$ 115 em março, pico em abril."}
+      ]
+    }
+  }
+}

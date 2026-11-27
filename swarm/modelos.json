@@ -1,0 +1,47 @@
+{
+  "_leia": "Confira o nome de cada modelo no painel do provedor. 'chave_env' e o nome da variavel no arquivo .env da raiz (FIELDS/.env). Groq (gratis): limite de ~8 mil tokens/min e ~200 mil tokens/dia por modelo; por isso 1,5 chamada/min.",
+  "modelos": [
+    {
+      "nome": "qwen",
+      "tipo": "openai",
+      "url": "https://api.groq.com/openai/v1",
+      "modelo": "qwen/qwen3.8-27b",
+      "chave_env": "GROQ_API_KEY",
+      "temperatura": 0.7,
+      "chamadas_por_minuto": 1.5,
+      "timeout": 240,
+      "extra": {"reasoning_effort": "none"}
+    },
+    {
+      "nome": "groq",
+      "tipo": "openai",
+      "url": "https://api.groq.com/openai/v1",
+      "modelo": "openai/gpt-oss-120b",
+      "chave_env": "GROQ_API_KEY",
+      "temperatura": 0,
+      "chamadas_por_minuto": 1.5,
+      "timeout": 240,
+      "extra": {"reasoning_effort": "low"}
+    },
+    {
+      "nome": "agnes",
+      "tipo": "openai",
+      "url": "https://apihub.agnes-ai.com/v1",
+      "modelo": "agnes-2.5-flash",
+      "chave_env": "GRAPHRAG_API_KEY",
+      "temperatura": 0,
+      "chamadas_por_minuto": 8,
+      "timeout": 240
+    },
+    {
+      "nome": "gemini",
+      "tipo": "openai",
+      "url": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "modelo": "gemini-3.8-flash",
+      "chave_env": "GEMINI_API_KEY",
+      "temperatura": 0,
+      "chamadas_por_minuto": 10,
+      "timeout": 240
+    }
+  ]
+}

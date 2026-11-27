@@ -35,3 +35,4 @@ __pycache__/
 # Publique a lista de fontes (fontes_graphrag.csv) com os links.
 
 *.zip
+swarm/resultados/
