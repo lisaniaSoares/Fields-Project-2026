@@ -107,7 +107,11 @@ def carregar_brent(inicio, fim, csv_mensal=None, offline=False):
         except Exception as e:                                       # noqa: BLE001
             print(f"[aviso] Brent via FRED falhou ({type(e).__name__}: {str(e)[:90]}).", file=sys.stderr)
     if csv_mensal and Path(csv_mensal).exists():
-        return ice_mensal_csv(csv_mensal), "mensal", f"CSV local mensal ({csv_mensal})"
+        d = ice_mensal_csv(csv_mensal)
+        inicio_mes = pd.Timestamp(inicio).to_period("M")
+        fim_mes = pd.Timestamp(fim).to_period("M")
+        d = d[d["mes"].between(inicio_mes, fim_mes)]
+        return d, "mensal", f"CSV local mensal ({csv_mensal})"
     raise RuntimeError("Sem Brent: API indisponivel e CSV local nao informado/encontrado.")
 
 
